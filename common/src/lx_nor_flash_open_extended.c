@@ -1,6 +1,7 @@
 /***************************************************************************
  * Copyright (c) 2025 Microsoft Corporation
  * Portion Copyright (c) 2025 STMicroelectronics
+ * Copyright (c) 2026 Eclipse ThreadX contributors
  *
  * This program and the accompanying materials are made available under the
  * terms of the MIT License which is available at
@@ -8,6 +9,8 @@
  *
  * SPDX-License-Identifier: MIT
  **************************************************************************/
+
+/* Portions of this file were generated with AI assistance. */
 
 
 /**************************************************************************/
@@ -104,6 +107,31 @@ LX_NOR_FLASH   *tail_ptr;
 LX_INTERRUPT_SAVE_AREA
 
     LX_PARAMETER_NOT_USED(name);
+
+    /* Determine if this NOR flash control block is already open. Reopening it would clear
+       its open list links while it is still on the list.  */
+    LX_DISABLE
+    tail_ptr =  _lx_nor_flash_opened_ptr;
+    for (j = 0; j < _lx_nor_flash_opened_count; j++)
+    {
+
+        /* Check for the control block being opened.  */
+        if (tail_ptr == nor_flash)
+        {
+
+            /* Restore interrupts.  */
+            LX_RESTORE
+
+            /* Return an error.  */
+            return(LX_ERROR);
+        }
+
+        /* Move to the next opened NOR flash.  */
+        tail_ptr =  tail_ptr -> lx_nor_flash_open_next;
+    }
+
+    /* Restore interrupts.  */
+    LX_RESTORE
 
     /* Clear the NOR flash control block. User extension is not cleared.  */
     LX_MEMSET(nor_flash, 0, (ULONG)((UCHAR*)&(nor_flash -> lx_nor_flash_open_previous) - (UCHAR*)nor_flash) + sizeof(nor_flash -> lx_nor_flash_open_previous));
