@@ -99,7 +99,15 @@ UINT    status;
 
 
     /* Determine the next block to erase.  */
-    _lx_nor_flash_next_block_to_erase_find(nor_flash, &erase_block, &erase_count, &mapped_sectors, &obsolete_sectors);
+    status =  _lx_nor_flash_next_block_to_erase_find(nor_flash, &erase_block, &erase_count, &mapped_sectors, &obsolete_sectors);
+
+    /* Check for an error. The search has already called the system error handler.  */
+    if (status)
+    {
+
+        /* Return the error.  */
+        return(status);
+    }
 
     /* Determine if the search pointer is set for this block.  */
     if (nor_flash -> lx_nor_flash_free_block_search == erase_block)
