@@ -103,6 +103,31 @@ LX_INTERRUPT_SAVE_AREA
 
     LX_PARAMETER_NOT_USED(name);
 
+    /* Determine if this NAND flash control block is already open. Reopening it would clear
+       its open list links while it is still on the list.  */
+    LX_DISABLE
+    tail_ptr =  _lx_nand_flash_opened_ptr;
+    for (block_count = 0; block_count < _lx_nand_flash_opened_count; block_count++)
+    {
+
+        /* Check for the control block being opened.  */
+        if (tail_ptr == nand_flash)
+        {
+
+            /* Restore interrupts.  */
+            LX_RESTORE
+
+            /* Return an error.  */
+            return(LX_ERROR);
+        }
+
+        /* Move to the next opened NAND flash.  */
+        tail_ptr =  tail_ptr -> lx_nand_flash_open_next;
+    }
+
+    /* Restore interrupts.  */
+    LX_RESTORE
+
     /* Clear the NAND flash control block. User extension is not cleared.  */
     LX_MEMSET(nand_flash, 0, (ULONG)((UCHAR*)&(nand_flash -> lx_nand_flash_open_previous) - (UCHAR*)nand_flash) + sizeof(nand_flash -> lx_nand_flash_open_previous));
 

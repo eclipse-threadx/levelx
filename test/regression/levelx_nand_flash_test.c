@@ -9,6 +9,8 @@
 /* SPDX-License-Identifier: MIT                                            */
 /***************************************************************************/
 
+/* Portions of this file were generated with AI assistance. */
+
 /* Basic NOR flash tests...  */
 
 #include <stdio.h>
@@ -150,6 +152,19 @@ UCHAR   *byte_ptr;
     exit(1);
 #endif
     while(1)
+        {
+        }
+    }
+
+    /* Opening an already opened NAND flash must fail and leave it open.  */
+    status = lx_nand_flash_open(&nand_sim_flash, "sim nand flash", _lx_nand_flash_simulator_initialize, nand_memory_space, sizeof(nand_memory_space));
+    if (status != LX_ERROR)
+    {
+        printf("FAILED!\n");
+#ifdef BATCH_TEST
+        exit(1);
+#endif
+        while (1)
         {
         }
     }

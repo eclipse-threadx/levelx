@@ -9,6 +9,8 @@
 /* SPDX-License-Identifier: MIT                                            */
 /***************************************************************************/
 
+/* Portions of this file were generated with AI assistance. */
+
 /* Basic NOR flash tests...  */
 
 #include <stdio.h>
@@ -91,6 +93,19 @@ ULONG   *word_ptr;
     printf("Test 1: Simple write-read 100 sectors...........");
 
     lx_nor_flash_open(&nor_sim_flash, "sim nor flash", _lx_nor_flash_simulator_initialize);
+
+    /* Opening an already opened NOR flash must fail and leave it open.  */
+    status =  lx_nor_flash_open(&nor_sim_flash, "sim nor flash", _lx_nor_flash_simulator_initialize);
+    if (status != LX_ERROR)
+    {
+        printf("FAILED!\n");
+#ifdef BATCH_TEST
+        exit(1);
+#endif
+        while (1)
+        {
+        }
+    }
 
     /* Write 100 sectors....  */
     for (i = 0; i < 100; i++)
