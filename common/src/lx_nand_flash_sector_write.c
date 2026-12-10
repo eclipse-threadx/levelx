@@ -255,14 +255,6 @@ UINT                                copy_block = LX_FALSE;
         }
     }
 
-    /* Check if update mapping flag is set.  */
-    if (update_mapping)
-    {
-
-        /* Update block mapping.  */
-        _lx_nand_flash_block_mapping_set(nand_flash, logical_sector, new_block);
-    }
-
     /* Setup spare buffer pointer.  */
     spare_buffer_ptr = nand_flash -> lx_nand_flash_page_buffer;
 
@@ -369,6 +361,16 @@ UINT                                copy_block = LX_FALSE;
 
         /* Return an error.  */
         return(LX_ERROR);
+    }
+
+    /* Check if update mapping flag is set.  */
+    if (update_mapping)
+    {
+
+        /* Update block mapping. This is done only after the new block status is written,
+           so that a reset before this point leaves the old block mapped and the new block
+           unmapped, rather than the new block mapped with a free status.  */
+        _lx_nand_flash_block_mapping_set(nand_flash, logical_sector, new_block);
     }
 
     /* Check if copy block flag is set.  */
