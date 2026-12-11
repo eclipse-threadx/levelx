@@ -61,7 +61,11 @@
 /*                                                                        */
 /*  CALLS                                                                 */
 /*                                                                        */
-/*    None                                                                */
+/*    _lx_nand_flash_logical_group_compact  Emergency compaction          */
+/*    _lx_nand_flash_driver_block_erased_verify                           */
+/*                                          Driver erased verify          */
+/*    _lx_nand_flash_driver_block_erase     Driver block erase            */
+/*    _lx_nand_flash_erase_count_set        Set erase count               */
 /*                                                                        */
 /*  CALLED BY                                                             */
 /*                                                                        */
@@ -71,6 +75,7 @@
 UINT  _lx_nand_flash_block_allocate(LX_NAND_FLASH* nand_flash, ULONG* block)
 {
 
+UINT    status;
 
     /* Check if the free block list is empty.  */
     if (nand_flash -> lx_nand_flash_free_block_list_tail == 0)
@@ -122,6 +127,36 @@ UINT  _lx_nand_flash_block_allocate(LX_NAND_FLASH* nand_flash, ULONG* block)
 
     /* Return the block number.  */
     *block = nand_flash -> lx_nand_flash_block_list[nand_flash -> lx_nand_flash_free_block_list_tail];
+
+    /* A free block is erased, unless a reset hit while the block was being programmed
+       before its status left FREE, or before a freed block was erased. Erase such a
+       block now: its pages must not be programmed again without an erase.  */
+    status = _lx_nand_flash_driver_block_erased_verify(nand_flash, *block);
+    if (status != LX_SUCCESS)
+    {
+
+        /* Erase the block.  */
+        status = _lx_nand_flash_driver_block_erase(nand_flash, *block, nand_flash -> lx_nand_flash_base_erase_count + nand_flash -> lx_nand_flash_erase_count_table[*block] + 1);
+
+        /* Check for an error from flash driver.   */
+        if (status)
+        {
+
+            /* Return an error.  */
+            return(LX_ERROR);
+        }
+
+        /* Update erase count for the block.  */
+        status = _lx_nand_flash_erase_count_set(nand_flash, *block, (UCHAR)(nand_flash -> lx_nand_flash_erase_count_table[*block] + 1));
+
+        /* Check for an error from flash driver.   */
+        if (status)
+        {
+
+            /* Return an error.  */
+            return(LX_ERROR);
+        }
+    }
 
     /* Return successful completion.  */
     return(LX_SUCCESS);
