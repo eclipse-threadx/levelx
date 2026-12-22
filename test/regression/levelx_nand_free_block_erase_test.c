@@ -56,6 +56,16 @@ static UINT             power_cut_armed;
 static ULONG            power_cut_copy_pages;
 static UINT             power_off;
 
+/* Driver fault injected after the reset: none, a failed block erase, or a failed page
+   write after the first block erase.  */
+
+#define     FAULT_NONE              0
+#define     FAULT_ERASE             1
+#define     FAULT_WRITE_AFTER_ERASE 2
+
+static UINT             fault_mode;
+static UINT             fault_erase_done;
+
 /* Number of the test case, for failure messages.  */
 
 static ULONG            test_case;
@@ -176,6 +186,11 @@ static UINT  power_cut_block_erase(DRIVER_FLASH_PARAMETER ULONG block, ULONG era
     {
         return(LX_SUCCESS);
     }
+    if (fault_mode == FAULT_ERASE)
+    {
+        return(LX_ERROR);
+    }
+    fault_erase_done =  LX_TRUE;
     return(_lx_nand_flash_simulator_block_erase(DRIVER_FLASH_ARGUMENT block, erase_count));
 }
 
@@ -208,6 +223,10 @@ static UINT  power_cut_pages_write(DRIVER_FLASH_PARAMETER ULONG block, ULONG pag
     if (power_off)
     {
         return(LX_SUCCESS);
+    }
+    if ((fault_mode == FAULT_WRITE_AFTER_ERASE) && fault_erase_done)
+    {
+        return(LX_ERROR);
     }
     page_erased_check(DRIVER_FLASH_ARGUMENT block, page, pages);
     return(_lx_nand_flash_simulator_pages_write(DRIVER_FLASH_ARGUMENT block, page, main_buffer, spare_buffer, pages));
@@ -344,7 +363,8 @@ ULONG   sector;
 void    thread_0_entry(ULONG thread_input)
 {
 
-static const ULONG  copy_pages[] = { 1, TRIGGER_SECTOR / 2, TRIGGER_SECTOR };
+static const ULONG  copy_pages[] = { 1, TRIGGER_SECTOR / 2, TRIGGER_SECTOR, TRIGGER_SECTOR / 2, TRIGGER_SECTOR / 2 };
+static const UINT   faults[] = { FAULT_NONE, FAULT_NONE, FAULT_NONE, FAULT_ERASE, FAULT_WRITE_AFTER_ERASE };
 ULONG               sector;
 UINT                status;
 
@@ -390,6 +410,23 @@ UINT                status;
 
         /* Reset: reopen the flash. The block that was cut short is free again.  */
         flash_open();
+
+        /* With a driver fault, the erase of that block on its next allocation fails, and
+           so must the write.  */
+        if (faults[test_case] != FAULT_NONE)
+        {
+            fault_mode =  faults[test_case];
+            fault_erase_done =  LX_FALSE;
+            pattern_set(OTHER_BLOCK_SECTOR, 1);
+            status =  lx_nand_flash_sector_write(&nand_sim_flash, OTHER_BLOCK_SECTOR, write_buffer);
+            fault_mode =  FAULT_NONE;
+            if (status != LX_ERROR)
+            {
+                test_failed("driver fault not reported, status", status);
+            }
+            (void) lx_nand_flash_close(&nand_sim_flash);
+            continue;
+        }
 
         /* Write to another logical block and rewrite the sector: both allocate a block.  */
         sector_write(OTHER_BLOCK_SECTOR, 1);
