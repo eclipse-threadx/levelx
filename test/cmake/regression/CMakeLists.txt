@@ -45,3 +45,9 @@ add_executable(levelx_nand_spare_length_test
 target_link_libraries(levelx_nand_spare_length_test PRIVATE azrtos::levelx)
 add_test(${CMAKE_BUILD_TYPE}::levelx_nand_spare_length_test
          levelx_nand_spare_length_test)
+
+add_executable(levelx_flash_open_list_test
+               ${SOURCE_DIR}/levelx_flash_open_list_test.c)
+target_link_libraries(levelx_flash_open_list_test PRIVATE azrtos::levelx)
+add_test(${CMAKE_BUILD_TYPE}::levelx_flash_open_list_test
+         levelx_flash_open_list_test)

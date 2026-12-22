@@ -155,6 +155,19 @@ UCHAR   *byte_ptr;
         {
         }
     }
+
+    /* Opening an already opened NAND flash must fail and leave it open.  */
+    status = lx_nand_flash_open(&nand_sim_flash, "sim nand flash", _lx_nand_flash_simulator_initialize, nand_memory_space, sizeof(nand_memory_space));
+    if (status != LX_ERROR)
+    {
+        printf("FAILED!\n");
+#ifdef BATCH_TEST
+        exit(1);
+#endif
+        while (1)
+        {
+        }
+    }
 #ifdef EXTENDED_CACHE
     lx_nand_flash_extended_cache_enable(&nand_sim_flash, cache_memory, sizeof(cache_memory));
 #endif
