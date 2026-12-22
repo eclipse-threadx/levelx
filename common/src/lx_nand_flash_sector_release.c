@@ -54,7 +54,7 @@
 /*  INPUT                                                                 */
 /*                                                                        */
 /*    nand_flash                            NAND flash instance           */
-/*    logical_sector                        Logical sector number         */
+/*    logical_page                          Logical page number           */
 /*                                                                        */
 /*  OUTPUT                                                                */
 /*                                                                        */
@@ -84,7 +84,7 @@
 /*    Application Code                                                    */
 /*                                                                        */
 /**************************************************************************/
-UINT  _lx_nand_flash_sector_release(LX_NAND_FLASH *nand_flash, ULONG logical_sector)
+UINT  _lx_nand_flash_sector_release(LX_NAND_FLASH *nand_flash, ULONG logical_page)
 {
 
 UINT        status;
@@ -108,7 +108,7 @@ USHORT      new_block_status;
 
 
     /* See if we can find the sector in the current mapping.  */
-    status = _lx_nand_flash_block_find(nand_flash, logical_sector, &block, &block_status);
+    status = _lx_nand_flash_block_find(nand_flash, logical_page, &block, &block_status);
 
     /* Check return status.   */
     if (status != LX_SUCCESS)
@@ -173,7 +173,7 @@ USHORT      new_block_status;
                 }
 
                 /* Get the logical sector number from spare bytes, and check if it matches the addressed sector number.  */
-                if ((LX_UTILITY_LONG_GET(&spare_buffer_ptr[nand_flash -> lx_nand_flash_spare_data1_offset]) & LX_NAND_PAGE_TYPE_USER_DATA_MASK) == logical_sector)
+                if ((LX_UTILITY_LONG_GET(&spare_buffer_ptr[nand_flash -> lx_nand_flash_spare_data1_offset]) & LX_NAND_PAGE_TYPE_USER_DATA_MASK) == logical_page)
                 {
 
                     /* Make sure the sector is not released.  */
@@ -190,7 +190,7 @@ USHORT      new_block_status;
         {
 
             /* Check if the logical sector is available.  */
-            if (logical_sector % nand_flash -> lx_nand_flash_pages_per_block < available_pages)
+            if (logical_page % nand_flash -> lx_nand_flash_pages_per_block < available_pages)
             {
 
                 /* Set release sector flag.  */
@@ -250,7 +250,7 @@ USHORT      new_block_status;
 
                     /* Set page type to USER_DATA_RELEASED.  */
                     LX_UTILITY_LONG_SET(&spare_buffer_ptr[nand_flash -> lx_nand_flash_spare_data1_offset],
-                                        LX_NAND_PAGE_TYPE_USER_DATA_RELEASED | logical_sector);
+                                        LX_NAND_PAGE_TYPE_USER_DATA_RELEASED | logical_page);
 
                     /* Write the tombstone page to page 0 of the new block.  */
 #ifdef LX_NAND_ENABLE_CONTROL_BLOCK_FOR_DRIVER_INTERFACE
@@ -301,17 +301,17 @@ USHORT      new_block_status;
 
                     /* Remove old mapping before updating to new block.  */
                     _lx_nand_flash_mapped_block_list_remove(nand_flash,
-                                                             logical_sector / nand_flash -> lx_nand_flash_pages_per_block);
+                                                             logical_page / nand_flash -> lx_nand_flash_pages_per_block);
 
                     /* Update logical-to-physical mapping to the new tombstone block.  */
-                    _lx_nand_flash_block_mapping_set(nand_flash, logical_sector, new_block);
+                    _lx_nand_flash_block_mapping_set(nand_flash, logical_page, new_block);
 
                     /* Record the old block as the compaction source (RAM only; rebuilt at open).  */
-                    nand_flash -> lx_nand_flash_block_compaction_table[logical_sector / nand_flash -> lx_nand_flash_pages_per_block] = (USHORT)block;
+                    nand_flash -> lx_nand_flash_block_compaction_table[logical_page / nand_flash -> lx_nand_flash_pages_per_block] = (USHORT)block;
 
                     /* Add new tombstone block to the mapped list.  */
                     _lx_nand_flash_mapped_block_list_add(nand_flash,
-                                                          logical_sector / nand_flash -> lx_nand_flash_pages_per_block);
+                                                          logical_page / nand_flash -> lx_nand_flash_pages_per_block);
                 }
                 else
 #endif /* LX_NAND_FLASH_ENABLE_LAZY_SECTOR_RELEASE */
@@ -342,10 +342,10 @@ USHORT      new_block_status;
                 new_block_status = LX_NAND_BLOCK_STATUS_ALLOCATED;
 
                 /* Remove the old block from mapped block list.  */
-                _lx_nand_flash_mapped_block_list_remove(nand_flash, logical_sector / nand_flash -> lx_nand_flash_pages_per_block);
+                _lx_nand_flash_mapped_block_list_remove(nand_flash, logical_page / nand_flash -> lx_nand_flash_pages_per_block);
 
                 /* Copy valid sector to new block.  */
-                status = _lx_nand_flash_data_page_copy(nand_flash, logical_sector - (logical_sector % nand_flash -> lx_nand_flash_pages_per_block), block, block_status, new_block, &new_block_status, (logical_sector % nand_flash -> lx_nand_flash_pages_per_block));
+                status = _lx_nand_flash_data_page_copy(nand_flash, logical_page - (logical_page % nand_flash -> lx_nand_flash_pages_per_block), block, block_status, new_block, &new_block_status, (logical_page % nand_flash -> lx_nand_flash_pages_per_block));
 
                 /* Check for an error from flash driver.   */
                 if (status)
@@ -364,11 +364,11 @@ USHORT      new_block_status;
                 }
 
                 /* Determine if there are sectors after the addressed sector need to be copied.  */
-                if (logical_sector % nand_flash -> lx_nand_flash_pages_per_block < nand_flash -> lx_nand_flash_pages_per_block - 1)
+                if (logical_page % nand_flash -> lx_nand_flash_pages_per_block < nand_flash -> lx_nand_flash_pages_per_block - 1)
                 {
 
                     /* Copy valid sector to new block.  */
-                    status = _lx_nand_flash_data_page_copy(nand_flash, logical_sector + 1, block, block_status, new_block, &new_block_status, (nand_flash -> lx_nand_flash_pages_per_block - 1) - (logical_sector % nand_flash -> lx_nand_flash_pages_per_block));
+                    status = _lx_nand_flash_data_page_copy(nand_flash, logical_page + 1, block, block_status, new_block, &new_block_status, (nand_flash -> lx_nand_flash_pages_per_block - 1) - (logical_page % nand_flash -> lx_nand_flash_pages_per_block));
 
                     /* Check for an error from flash driver.   */
                     if (status)
@@ -421,7 +421,7 @@ USHORT      new_block_status;
                 }
 
                 /* Update block mapping.  */
-                _lx_nand_flash_block_mapping_set(nand_flash, logical_sector, new_block);
+                _lx_nand_flash_block_mapping_set(nand_flash, logical_page, new_block);
 
                 /* Erase old block.  */
                 status = _lx_nand_flash_driver_block_erase(nand_flash, block, nand_flash -> lx_nand_flash_base_erase_count + nand_flash -> lx_nand_flash_erase_count_table[block] + 1);
@@ -499,7 +499,7 @@ USHORT      new_block_status;
                 {
 
                     /* Add the new block to mapped block list.  */
-                    _lx_nand_flash_mapped_block_list_add(nand_flash, logical_sector / nand_flash -> lx_nand_flash_pages_per_block);
+                    _lx_nand_flash_mapped_block_list_add(nand_flash, logical_page / nand_flash -> lx_nand_flash_pages_per_block);
                 }
                 } /* end eager path else block */
             }
@@ -521,7 +521,7 @@ USHORT      new_block_status;
                 }
 
                 /* Set page type and sector address.  */
-                LX_UTILITY_LONG_SET(&spare_buffer_ptr[nand_flash -> lx_nand_flash_spare_data1_offset], LX_NAND_PAGE_TYPE_USER_DATA_RELEASED | logical_sector);
+                LX_UTILITY_LONG_SET(&spare_buffer_ptr[nand_flash -> lx_nand_flash_spare_data1_offset], LX_NAND_PAGE_TYPE_USER_DATA_RELEASED | logical_page);
 
                 /* Write the page.  */
 #ifdef LX_NAND_ENABLE_CONTROL_BLOCK_FOR_DRIVER_INTERFACE
