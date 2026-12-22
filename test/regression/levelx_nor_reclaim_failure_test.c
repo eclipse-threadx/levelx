@@ -22,6 +22,7 @@ static UINT          allocation_calls;
 static UINT          invalidation_calls;
 static UINT          unexpected_driver_calls;
 static UINT          fail_on_retry;
+static UINT          fail_search;
 
 
 #ifndef LX_STANDALONE_ENABLE
@@ -33,7 +34,7 @@ VOID  tx_application_define(VOID *first_unused_memory)
 #endif
 
 
-/* Select a block with one mapped sector for reclamation.  */
+/* Select a block with one mapped sector for reclamation, or fail the search.  */
 UINT  _lx_nor_flash_next_block_to_erase_find(LX_NOR_FLASH *flash, ULONG *erase_block,
                                               ULONG *erase_count, ULONG *mapped_sectors,
                                               ULONG *obsolete_sectors)
@@ -43,6 +44,10 @@ UINT  _lx_nor_flash_next_block_to_erase_find(LX_NOR_FLASH *flash, ULONG *erase_b
     *erase_count =  0;
     *mapped_sectors =  1;
     *obsolete_sectors =  0;
+    if (fail_search != 0U)
+    {
+        return(LX_ERROR);
+    }
     return(LX_SUCCESS);
 }
 
@@ -125,6 +130,7 @@ static UINT  test_reclaim_allocation_failure(UINT retry)
     invalidation_calls =  0;
     unexpected_driver_calls =  0;
     fail_on_retry =  retry;
+    fail_search =  0;
 
     nor_flash.lx_nor_flash_base_address =  flash_words;
     nor_flash.lx_nor_flash_words_per_block =  128;
@@ -147,11 +153,44 @@ static UINT  test_reclaim_allocation_failure(UINT retry)
 }
 
 
+/* Check that a failed erase-block search stops the reclaim before it uses the search outputs.  */
+static UINT  test_reclaim_search_failure(VOID)
+{
+    UINT  status;
+
+    (void) memset(&nor_flash, 0, sizeof(nor_flash));
+    (void) memset(flash_words, 0, sizeof(flash_words));
+    allocation_calls =  0;
+    invalidation_calls =  0;
+    unexpected_driver_calls =  0;
+    fail_on_retry =  0;
+    fail_search =  1;
+
+    nor_flash.lx_nor_flash_base_address =  flash_words;
+    nor_flash.lx_nor_flash_words_per_block =  128;
+    nor_flash.lx_nor_flash_total_blocks =  2;
+    nor_flash.lx_nor_flash_physical_sectors_per_block =  2;
+    nor_flash.lx_nor_flash_free_physical_sectors =  2;
+    nor_flash.lx_nor_flash_block_physical_sector_mapping_offset =  1;
+    flash_words[1] =  LX_NOR_PHYSICAL_SECTOR_VALID | 7U;
+
+    status =  _lx_nor_flash_block_reclaim(&nor_flash);
+    if ((status != LX_ERROR) || (nor_flash.lx_nor_flash_free_block_search != 0U) ||
+        (allocation_calls != 0U) || (invalidation_calls != 0U) ||
+        (unexpected_driver_calls != 0U))
+    {
+        return(LX_ERROR);
+    }
+    return(LX_SUCCESS);
+}
+
+
 /* Run failure checks for the first allocation and its retry.  */
 int  main(void)
 {
     if ((test_reclaim_allocation_failure(0U) != LX_SUCCESS) ||
-        (test_reclaim_allocation_failure(1U) != LX_SUCCESS))
+        (test_reclaim_allocation_failure(1U) != LX_SUCCESS) ||
+        (test_reclaim_search_failure() != LX_SUCCESS))
     {
         return(1);
     }
