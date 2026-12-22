@@ -49,6 +49,7 @@ UINT          page_offset;
     LX_MEMSET(&nand_flash, 0, sizeof(nand_flash));
     nand_flash.lx_nand_flash_total_blocks = 127u;
     nand_flash.lx_nand_flash_bytes_per_page = 512u;
+    nand_flash.lx_nand_flash_pages_per_block = 64u;
     nand_flash.lx_nand_flash_spare_total_length = 16u;
 
     status = _lx_nand_flash_memory_initialize(&nand_flash, workspace, 2848u);
