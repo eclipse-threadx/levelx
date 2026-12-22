@@ -66,6 +66,10 @@ static UINT             power_off;
 static UINT             fault_mode;
 static UINT             fault_erase_done;
 
+/* Set to describe a driver without the block erased verify service.  */
+
+static UINT             no_erased_verify;
+
 /* Number of the test case, for failure messages.  */
 
 static ULONG            test_case;
@@ -274,6 +278,10 @@ UINT    status;
     nand_flash -> lx_nand_flash_driver_extra_bytes_set =   power_cut_extra_bytes_set;
     nand_flash -> lx_nand_flash_driver_pages_write =       power_cut_pages_write;
     nand_flash -> lx_nand_flash_driver_pages_copy =        power_cut_pages_copy;
+    if (no_erased_verify)
+    {
+        nand_flash -> lx_nand_flash_driver_block_erased_verify =  LX_NULL;
+    }
 
     return(status);
 }
@@ -439,6 +447,21 @@ UINT                status;
         data_check();
         (void) lx_nand_flash_close(&nand_sim_flash);
     }
+
+    /* A driver without the block erased verify service still allocates blocks.  */
+    no_erased_verify =  LX_TRUE;
+    _lx_nand_flash_simulator_erase_all();
+    LX_MEMSET(nand_memory_space, 0, sizeof(nand_memory_space));
+    LX_MEMSET(&nand_sim_flash, 0, sizeof(nand_sim_flash));
+    status =  lx_nand_flash_format(&nand_sim_flash, "sim nand flash", power_cut_driver_initialize, nand_memory_space, sizeof(nand_memory_space));
+    if (status != LX_SUCCESS)
+    {
+        test_failed("format error, status", status);
+    }
+    flash_open();
+    sector_write(OTHER_BLOCK_SECTOR, 1);
+    sector_check(OTHER_BLOCK_SECTOR, 1);
+    (void) lx_nand_flash_close(&nand_sim_flash);
 
     printf("SUCCESS!\n");
     exit(0);

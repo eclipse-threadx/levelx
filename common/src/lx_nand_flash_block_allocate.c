@@ -130,8 +130,13 @@ UINT    status;
 
     /* A free block is erased, unless a reset hit while the block was being programmed
        before its status left FREE, or before a freed block was erased. Erase such a
-       block now: its pages must not be programmed again without an erase.  */
-    status = _lx_nand_flash_driver_block_erased_verify(nand_flash, *block);
+       block now: its pages must not be programmed again without an erase. A driver
+       without the block erased verify service gets the block as it is.  */
+    status = LX_SUCCESS;
+    if (nand_flash -> lx_nand_flash_driver_block_erased_verify != LX_NULL)
+    {
+        status = _lx_nand_flash_driver_block_erased_verify(nand_flash, *block);
+    }
     if (status != LX_SUCCESS)
     {
 
