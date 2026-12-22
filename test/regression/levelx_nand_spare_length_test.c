@@ -16,18 +16,11 @@
 /* Verify that NAND format and open reject spare data too short for a
    four-byte metadata word.  */
 
+#include <stdlib.h>
 #include "lx_api.h"
 
 static LX_NAND_FLASH nand_flash;
 static ULONG         workspace[1024];
-
-#ifndef LX_STANDALONE_ENABLE
-/* Provide the ThreadX application entry point required by the host library.  */
-VOID  tx_application_define(VOID *first_unused_memory)
-{
-    LX_PARAMETER_NOT_USED(first_unused_memory);
-}
-#endif
 
 /* The driver services must be present, but are never called.  */
 #ifdef LX_NAND_ENABLE_CONTROL_BLOCK_FOR_DRIVER_INTERFACE
@@ -78,7 +71,8 @@ static UINT  driver_initialize(LX_NAND_FLASH *flash)
     return(LX_SUCCESS);
 }
 
-int main(void)
+/* Return zero if format and open both reject the device.  */
+static int  run_checks(void)
 {
 UINT    status;
 
@@ -95,4 +89,23 @@ UINT    status;
     }
 
     return 0;
+}
+
+#ifndef LX_STANDALONE_ENABLE
+/* Run the checks once ThreadX is initialized, since open disables interrupts.  */
+VOID  tx_application_define(VOID *first_unused_memory)
+{
+    LX_PARAMETER_NOT_USED(first_unused_memory);
+    exit(run_checks());
+}
+#endif
+
+int main(void)
+{
+#ifndef LX_STANDALONE_ENABLE
+    tx_kernel_enter();
+    return 3;
+#else
+    return run_checks();
+#endif
 }
