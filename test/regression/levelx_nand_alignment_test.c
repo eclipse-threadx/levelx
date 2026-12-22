@@ -19,7 +19,7 @@
 int main(void)
 {
 LX_NAND_FLASH nand_flash;
-ULONG         workspace[1024];
+ULONG         workspace[2048];
 UCHAR         metadata[16];
 UINT          status;
 UINT          index;
@@ -88,6 +88,21 @@ UINT          page_offset;
     if ((page_offset != 1792u) || ((page_offset % sizeof(ULONG)) != 0u))
     {
         return 8;
+    }
+
+    /* An odd erase count table larger than a page must not misalign the tables after it.  */
+    nand_flash.lx_nand_flash_total_blocks = 513u;
+    status = _lx_nand_flash_memory_initialize(&nand_flash, workspace, (UINT)sizeof(workspace));
+    if (status != LX_SUCCESS)
+    {
+        return 9;
+    }
+
+    if (((((UCHAR *)nand_flash.lx_nand_flash_block_list - (UCHAR *)workspace) % sizeof(ULONG)) != 0u) ||
+        ((((UCHAR *)nand_flash.lx_nand_flash_block_status_table - (UCHAR *)workspace) % sizeof(USHORT)) != 0u) ||
+        (((nand_flash.lx_nand_flash_page_buffer - (UCHAR *)workspace) % sizeof(ULONG)) != 0u))
+    {
+        return 10;
     }
 
     return 0;

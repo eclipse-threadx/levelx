@@ -136,6 +136,13 @@ UINT    alignment_padding;
         return(LX_NO_MEMORY);
     }
 
+    /* Align the block list, which follows the byte-wide erase count table.  */
+    alignment_padding = (UINT)(memory_offset % sizeof(ULONG));
+    if (alignment_padding != 0u)
+    {
+        memory_offset += (UINT)sizeof(ULONG) - alignment_padding;
+    }
+
     /* Assign memory for block list.  */
     nand_flash -> lx_nand_flash_block_list = (USHORT*)(((UCHAR*)memory_ptr) + memory_offset);
 
