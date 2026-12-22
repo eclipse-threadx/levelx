@@ -9,6 +9,7 @@
  * SPDX-License-Identifier: MIT
  **************************************************************************/
 
+// Portions of this file were generated with AI assistance.
 
 /**************************************************************************/
 /**************************************************************************/
@@ -53,8 +54,8 @@
 /*  INPUT                                                                 */
 /*                                                                        */
 /*    nand_flash                            NAND flash instance           */
-/*    logical_sector                        Logical sector number         */
-/*    sector_count                          Number of sector to release   */
+/*    logical_page                          Logical page number           */
+/*    page_count                            Number of pages to release    */
 /*                                                                        */
 /*  OUTPUT                                                                */
 /*                                                                        */
@@ -69,7 +70,7 @@
 /*    Application Code                                                    */
 /*                                                                        */
 /**************************************************************************/
-UINT  _lx_nand_flash_sectors_release(LX_NAND_FLASH *nand_flash, ULONG logical_sector, ULONG sector_count)
+UINT  _lx_nand_flash_sectors_release(LX_NAND_FLASH *nand_flash, ULONG logical_page, ULONG page_count)
 {
 
 UINT status = LX_SUCCESS;
@@ -77,11 +78,11 @@ UINT i;
 
 
     /* Loop to release all the sectors.  */
-    for (i = 0; i < sector_count; i++)
+    for (i = 0; i < page_count; i++)
     {
 
         /* Release one sector.  */
-        status = _lx_nand_flash_sector_release(nand_flash, logical_sector + i);
+        status = _lx_nand_flash_sector_release(nand_flash, logical_page + i);
 
         /* Check return status.  */
         if (status)
