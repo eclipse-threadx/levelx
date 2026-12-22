@@ -53,7 +53,7 @@
 /*  INPUT                                                                 */
 /*                                                                        */
 /*    nand_flash                            NAND flash instance           */
-/*    logical_sector                        Logical sector number         */
+/*    logical_page                          Logical page number           */
 /*    buffer                                Pointer to buffer to read into*/
 /*                                            (the size is number of      */
 /*                                             bytes in a page)           */
@@ -75,7 +75,7 @@
 /*    Application Code                                                    */
 /*                                                                        */
 /**************************************************************************/
-UINT  _lx_nand_flash_sector_read(LX_NAND_FLASH *nand_flash, ULONG logical_sector, VOID *buffer)
+UINT  _lx_nand_flash_sector_read(LX_NAND_FLASH *nand_flash, ULONG logical_page, VOID *buffer)
 {
 
 UINT        status;
@@ -97,7 +97,7 @@ LONG        page;
     nand_flash -> lx_nand_flash_diagnostic_sector_read_requests++;
 
     /* See if we can find the sector in the current mapping.  */
-    status = _lx_nand_flash_block_find(nand_flash, logical_sector, &block, &block_status);
+    status = _lx_nand_flash_block_find(nand_flash, logical_page, &block, &block_status);
 
     /* Check return status.   */
     if (status != LX_SUCCESS)
@@ -160,7 +160,7 @@ LONG        page;
                 }
 
                 /* Get the logical sector number from spare bytes, and check if it matches the addressed sector number.  */
-                if ((LX_UTILITY_LONG_GET(&spare_buffer_ptr[nand_flash -> lx_nand_flash_spare_data1_offset]) & LX_NAND_PAGE_TYPE_USER_DATA_MASK) == logical_sector)
+                if ((LX_UTILITY_LONG_GET(&spare_buffer_ptr[nand_flash -> lx_nand_flash_spare_data1_offset]) & LX_NAND_PAGE_TYPE_USER_DATA_MASK) == logical_page)
                 {
 #ifdef LX_NAND_ENABLE_CONTROL_BLOCK_FOR_DRIVER_INTERFACE
                     status = (nand_flash -> lx_nand_flash_driver_pages_read)(nand_flash, block, (ULONG)page, (UCHAR*)buffer, NULL, 1);
@@ -196,14 +196,14 @@ LONG        page;
         {
 
             /* Check if the logical sector is available.  */
-            if (logical_sector % nand_flash -> lx_nand_flash_pages_per_block < available_pages)
+            if (logical_page % nand_flash -> lx_nand_flash_pages_per_block < available_pages)
             {
 
                 /* Read a page.  */
 #ifdef LX_NAND_ENABLE_CONTROL_BLOCK_FOR_DRIVER_INTERFACE
-                status = (nand_flash -> lx_nand_flash_driver_pages_read)(nand_flash, block, logical_sector % nand_flash -> lx_nand_flash_pages_per_block, (UCHAR*)buffer, spare_buffer_ptr, 1);
+                status = (nand_flash -> lx_nand_flash_driver_pages_read)(nand_flash, block, logical_page % nand_flash -> lx_nand_flash_pages_per_block, (UCHAR*)buffer, spare_buffer_ptr, 1);
 #else
-                status = (nand_flash -> lx_nand_flash_driver_pages_read)(block, logical_sector % nand_flash -> lx_nand_flash_pages_per_block, (UCHAR*)buffer, spare_buffer_ptr, 1);
+                status = (nand_flash -> lx_nand_flash_driver_pages_read)(block, logical_page % nand_flash -> lx_nand_flash_pages_per_block, (UCHAR*)buffer, spare_buffer_ptr, 1);
 #endif
 
                 /* Check for an error from flash driver.   */
@@ -241,7 +241,7 @@ LONG        page;
     /* Check the compaction table for a deferred source block that might hold
        the requested sector.  The primary block (tombstone block) was already
        scanned above; fall back to the old full block here.  */
-    logical_group = logical_sector / nand_flash -> lx_nand_flash_pages_per_block;
+    logical_group = logical_page / nand_flash -> lx_nand_flash_pages_per_block;
 
     if (nand_flash -> lx_nand_flash_block_compaction_table[logical_group] != (USHORT)LX_NAND_BLOCK_UNMAPPED)
     {
@@ -272,7 +272,7 @@ LONG        page;
             }
 
             /* Check if this page matches the requested sector.  */
-            if ((LX_UTILITY_LONG_GET(&spare_buffer_ptr[nand_flash -> lx_nand_flash_spare_data1_offset]) & LX_NAND_PAGE_TYPE_USER_DATA_MASK) == logical_sector)
+            if ((LX_UTILITY_LONG_GET(&spare_buffer_ptr[nand_flash -> lx_nand_flash_spare_data1_offset]) & LX_NAND_PAGE_TYPE_USER_DATA_MASK) == logical_page)
             {
 
 #ifdef LX_NAND_ENABLE_CONTROL_BLOCK_FOR_DRIVER_INTERFACE

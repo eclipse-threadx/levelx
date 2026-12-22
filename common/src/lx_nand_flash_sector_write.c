@@ -53,7 +53,7 @@
 /*  INPUT                                                                 */
 /*                                                                        */
 /*    nand_flash                            NAND flash instance           */
-/*    logical_sector                        Logical sector number         */
+/*    logical_page                          Logical page number           */
 /*    buffer                                Pointer to buffer to write    */
 /*                                            (the size is number of      */
 /*                                             bytes in a page)           */
@@ -86,7 +86,7 @@
 /*    Application Code                                                    */
 /*                                                                        */
 /**************************************************************************/
-UINT  _lx_nand_flash_sector_write(LX_NAND_FLASH *nand_flash, ULONG logical_sector, VOID *buffer)
+UINT  _lx_nand_flash_sector_write(LX_NAND_FLASH *nand_flash, ULONG logical_page, VOID *buffer)
 {
 
 UINT                                status;
@@ -109,7 +109,7 @@ UINT                                copy_block = LX_FALSE;
     nand_flash -> lx_nand_flash_diagnostic_sector_write_requests++;
 
     /* See if we can find the logical sector in the current mapping.  */
-    status = _lx_nand_flash_block_find(nand_flash, logical_sector, &block, &block_status);
+    status = _lx_nand_flash_block_find(nand_flash, logical_page, &block, &block_status);
 
     /* Check return status.   */
     if(status != LX_SUCCESS)
@@ -136,11 +136,11 @@ UINT                                copy_block = LX_FALSE;
     /* If the block is full and has a pending compaction source, compact it now
        before writing so the new data merges correctly with a single source block.  */
     if ((block != LX_NAND_BLOCK_UNMAPPED) && (block_status & LX_NAND_BLOCK_STATUS_FULL) &&
-        (nand_flash -> lx_nand_flash_block_compaction_table[logical_sector / nand_flash -> lx_nand_flash_pages_per_block] != (USHORT)LX_NAND_BLOCK_UNMAPPED))
+        (nand_flash -> lx_nand_flash_block_compaction_table[logical_page / nand_flash -> lx_nand_flash_pages_per_block] != (USHORT)LX_NAND_BLOCK_UNMAPPED))
     {
 
         status = _lx_nand_flash_logical_group_compact(nand_flash,
-                     logical_sector / nand_flash -> lx_nand_flash_pages_per_block);
+                     logical_page / nand_flash -> lx_nand_flash_pages_per_block);
 
         if (status)
         {
@@ -152,7 +152,7 @@ UINT                                copy_block = LX_FALSE;
         }
 
         /* Refresh block and block_status after compaction.  */
-        status = _lx_nand_flash_block_find(nand_flash, logical_sector, &block, &block_status);
+        status = _lx_nand_flash_block_find(nand_flash, logical_page, &block, &block_status);
 
         if (status != LX_SUCCESS)
         {
@@ -233,10 +233,10 @@ UINT                                copy_block = LX_FALSE;
     {
 
         /* Remove the old block from mapped block list.  */
-        _lx_nand_flash_mapped_block_list_remove(nand_flash, logical_sector / nand_flash -> lx_nand_flash_pages_per_block);
+        _lx_nand_flash_mapped_block_list_remove(nand_flash, logical_page / nand_flash -> lx_nand_flash_pages_per_block);
 
         /* Copy valid sector to new block.  */
-        status =  _lx_nand_flash_data_page_copy(nand_flash, logical_sector - (logical_sector % nand_flash -> lx_nand_flash_pages_per_block), block, block_status, new_block, &new_block_status, (logical_sector % nand_flash -> lx_nand_flash_pages_per_block));
+        status =  _lx_nand_flash_data_page_copy(nand_flash, logical_page - (logical_page % nand_flash -> lx_nand_flash_pages_per_block), block, block_status, new_block, &new_block_status, (logical_page % nand_flash -> lx_nand_flash_pages_per_block));
 
         /* Check for an error from flash driver.   */
         if (status)
@@ -270,7 +270,7 @@ UINT                                copy_block = LX_FALSE;
     }
 
     /* Set page type and sector address.  */
-    LX_UTILITY_LONG_SET(&spare_buffer_ptr[nand_flash -> lx_nand_flash_spare_data1_offset], LX_NAND_PAGE_TYPE_USER_DATA | logical_sector);
+    LX_UTILITY_LONG_SET(&spare_buffer_ptr[nand_flash -> lx_nand_flash_spare_data1_offset], LX_NAND_PAGE_TYPE_USER_DATA | logical_page);
 
     /* Get page to write.  */
     page = new_block_status & LX_NAND_BLOCK_STATUS_PAGE_NUMBER_MASK;
@@ -299,7 +299,7 @@ UINT                                copy_block = LX_FALSE;
     }
 
     /* Determine if the sector number is sequential.  */
-    if ((new_block_status & LX_NAND_BLOCK_STATUS_PAGE_NUMBER_MASK) != (logical_sector % nand_flash -> lx_nand_flash_pages_per_block))
+    if ((new_block_status & LX_NAND_BLOCK_STATUS_PAGE_NUMBER_MASK) != (logical_page % nand_flash -> lx_nand_flash_pages_per_block))
     {
 
         /* Set non sequential status flag.  */
@@ -321,11 +321,11 @@ UINT                                copy_block = LX_FALSE;
     new_block_status = (USHORT)(page | (new_block_status & ~LX_NAND_BLOCK_STATUS_PAGE_NUMBER_MASK));
 
     /* Determine if there are sectors after the addressed sector need to be copied.  */
-    if (copy_block && ((logical_sector % nand_flash -> lx_nand_flash_pages_per_block) < (nand_flash -> lx_nand_flash_pages_per_block - 1)))
+    if (copy_block && ((logical_page % nand_flash -> lx_nand_flash_pages_per_block) < (nand_flash -> lx_nand_flash_pages_per_block - 1)))
     {
 
         /* Copy valid sector to new block.  */
-        status = _lx_nand_flash_data_page_copy(nand_flash, logical_sector + 1, block, block_status, new_block, &new_block_status, (nand_flash -> lx_nand_flash_pages_per_block - 1) - (logical_sector % nand_flash -> lx_nand_flash_pages_per_block));
+        status = _lx_nand_flash_data_page_copy(nand_flash, logical_page + 1, block, block_status, new_block, &new_block_status, (nand_flash -> lx_nand_flash_pages_per_block - 1) - (logical_page % nand_flash -> lx_nand_flash_pages_per_block));
 
         /* Check for an error from flash driver.   */
         if (status)
@@ -370,7 +370,7 @@ UINT                                copy_block = LX_FALSE;
         /* Update block mapping. This is done only after the new block status is written,
            so that a reset before this point leaves the old block mapped and the new block
            unmapped, rather than the new block mapped with a free status.  */
-        _lx_nand_flash_block_mapping_set(nand_flash, logical_sector, new_block);
+        _lx_nand_flash_block_mapping_set(nand_flash, logical_page, new_block);
     }
 
     /* Check if copy block flag is set.  */
@@ -454,7 +454,7 @@ UINT                                copy_block = LX_FALSE;
     {
 
         /* Add the new block to mapped block list.  */
-        _lx_nand_flash_mapped_block_list_add(nand_flash, logical_sector / nand_flash -> lx_nand_flash_pages_per_block);
+        _lx_nand_flash_mapped_block_list_add(nand_flash, logical_page / nand_flash -> lx_nand_flash_pages_per_block);
     }
 
 #ifdef LX_THREAD_SAFE_ENABLE

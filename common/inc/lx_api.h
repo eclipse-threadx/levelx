@@ -73,12 +73,13 @@ extern   "C" {
 #include "tx_api.h"
 #endif
 
+#include <stdint.h>
+
 
 #ifdef LX_STANDALONE_ENABLE
 
 /* Define compiler library include files.  */
 
-#include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -288,19 +289,49 @@ typedef unsigned long long                      ULONG64;
 #endif
 
 #ifndef LX_UTILITY_SHORT_SET
-#define LX_UTILITY_SHORT_SET(address, value)        *((USHORT*)(address)) = (USHORT)(value)
+/* Store a 16-bit metadata value at any byte address.  */
+static inline VOID _lx_utility_short_set(VOID *address, USHORT value)
+{
+    uint16_t data = (uint16_t)value;
+
+    LX_MEMCPY(address, &data, sizeof(data));
+}
+#define LX_UTILITY_SHORT_SET(address, value)        _lx_utility_short_set((address), (USHORT)(value))
 #endif
 
 #ifndef LX_UTILITY_LONG_SET
-#define LX_UTILITY_LONG_SET(address, value)         *((ULONG*)(address)) = (ULONG)(value)
+/* NAND metadata words occupy four bytes on every target.  */
+static inline VOID _lx_utility_long_set(VOID *address, ULONG value)
+{
+    uint32_t data = (uint32_t)value;
+
+    LX_MEMCPY(address, &data, sizeof(data));
+}
+#define LX_UTILITY_LONG_SET(address, value)         _lx_utility_long_set((address), (ULONG)(value))
 #endif
 
 #ifndef LX_UTILITY_SHORT_GET
-#define LX_UTILITY_SHORT_GET(address)               (*((USHORT*)(address)))
+/* Read a 16-bit metadata value from any byte address.  */
+static inline USHORT _lx_utility_short_get(const VOID *address)
+{
+    uint16_t data;
+
+    LX_MEMCPY(&data, address, sizeof(data));
+    return (USHORT)data;
+}
+#define LX_UTILITY_SHORT_GET(address)               _lx_utility_short_get((address))
 #endif
 
 #ifndef LX_UTILITY_LONG_GET
-#define LX_UTILITY_LONG_GET(address)                (*((ULONG*)(address)))
+/* Read a four-byte NAND metadata word from any byte address.  */
+static inline ULONG _lx_utility_long_get(const VOID *address)
+{
+    uint32_t data;
+
+    LX_MEMCPY(&data, address, sizeof(data));
+    return (ULONG)data;
+}
+#define LX_UTILITY_LONG_GET(address)                _lx_utility_long_get((address))
 #endif
 
 /* Define the mask for the hash index into the NAND sector mapping cache table.  The sector mapping cache is divided
@@ -706,12 +737,20 @@ extern ULONG                                            _lx_nor_flash_opened_cou
 #define lx_nand_flash_open_extended                     _lx_nand_flash_open_extended
 #define lx_nand_flash_page_ecc_check                    _lx_nand_flash_page_ecc_check
 #define lx_nand_flash_page_ecc_compute                  _lx_nand_flash_page_ecc_compute
-#define lx_nand_flash_sector_read                       _lx_nand_flash_sector_read
-#define lx_nand_flash_sector_release                    _lx_nand_flash_sector_release
-#define lx_nand_flash_sector_write                      _lx_nand_flash_sector_write
-#define lx_nand_flash_sectors_read                      _lx_nand_flash_sectors_read
-#define lx_nand_flash_sectors_release                   _lx_nand_flash_sectors_release
-#define lx_nand_flash_sectors_write                     _lx_nand_flash_sectors_write
+#define lx_nand_flash_page_read                         _lx_nand_flash_sector_read
+#define lx_nand_flash_page_release                      _lx_nand_flash_sector_release
+#define lx_nand_flash_page_write                        _lx_nand_flash_sector_write
+#define lx_nand_flash_pages_read                        _lx_nand_flash_sectors_read
+#define lx_nand_flash_pages_release                     _lx_nand_flash_sectors_release
+#define lx_nand_flash_pages_write                       _lx_nand_flash_sectors_write
+
+/* Both NAND API spellings use the same entry points.  */
+#define lx_nand_flash_sector_read                       lx_nand_flash_page_read
+#define lx_nand_flash_sector_release                    lx_nand_flash_page_release
+#define lx_nand_flash_sector_write                      lx_nand_flash_page_write
+#define lx_nand_flash_sectors_read                      lx_nand_flash_pages_read
+#define lx_nand_flash_sectors_release                   lx_nand_flash_pages_release
+#define lx_nand_flash_sectors_write                     lx_nand_flash_pages_write
 #define lx_nand_flash_256byte_ecc_check                 _lx_nand_flash_256byte_ecc_check
 #define lx_nand_flash_256byte_ecc_compute               _lx_nand_flash_256byte_ecc_compute
 
@@ -748,12 +787,12 @@ UINT    _lx_nand_flash_open_extended(LX_NAND_FLASH  *nand_flash, CHAR *name,
 UINT    _lx_nand_flash_page_ecc_check(LX_NAND_FLASH *nand_flash, UCHAR *page_buffer, UCHAR *ecc_buffer);
 UINT    _lx_nand_flash_page_ecc_compute(LX_NAND_FLASH *nand_flash, UCHAR *page_buffer, UCHAR *ecc_buffer);
 UINT    _lx_nand_flash_partial_defragment(LX_NAND_FLASH *nand_flash, UINT max_blocks);
-UINT    _lx_nand_flash_sector_read(LX_NAND_FLASH *nand_flash, ULONG logical_sector, VOID *buffer);
-UINT    _lx_nand_flash_sector_release(LX_NAND_FLASH *nand_flash, ULONG logical_sector);
-UINT    _lx_nand_flash_sector_write(LX_NAND_FLASH *nand_flash, ULONG logical_sector, VOID *buffer);
-UINT    _lx_nand_flash_sectors_read(LX_NAND_FLASH* nand_flash, ULONG logical_sector, VOID* buffer, ULONG sector_count);
-UINT    _lx_nand_flash_sectors_release(LX_NAND_FLASH* nand_flash, ULONG logical_sector, ULONG sector_count);
-UINT    _lx_nand_flash_sectors_write(LX_NAND_FLASH* nand_flash, ULONG logical_sector, VOID* buffer, ULONG sector_count);
+UINT    _lx_nand_flash_sector_read(LX_NAND_FLASH *nand_flash, ULONG logical_page, VOID *buffer);
+UINT    _lx_nand_flash_sector_release(LX_NAND_FLASH *nand_flash, ULONG logical_page);
+UINT    _lx_nand_flash_sector_write(LX_NAND_FLASH *nand_flash, ULONG logical_page, VOID *buffer);
+UINT    _lx_nand_flash_sectors_read(LX_NAND_FLASH* nand_flash, ULONG logical_page, VOID* buffer, ULONG page_count);
+UINT    _lx_nand_flash_sectors_release(LX_NAND_FLASH* nand_flash, ULONG logical_page, ULONG page_count);
+UINT    _lx_nand_flash_sectors_write(LX_NAND_FLASH* nand_flash, ULONG logical_page, VOID* buffer, ULONG page_count);
 
 UINT    _lx_nor_flash_close(LX_NOR_FLASH *nor_flash);
 UINT    _lx_nor_flash_defragment(LX_NOR_FLASH *nor_flash);
