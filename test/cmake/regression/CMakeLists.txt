@@ -10,6 +10,7 @@ set(regression_test_cases
     ${SOURCE_DIR}/levelx_nand_flash_test.c
     ${SOURCE_DIR}/levelx_nand_free_block_erase_test.c
     ${SOURCE_DIR}/levelx_nand_power_loss_test.c
+    ${SOURCE_DIR}/levelx_nor_filex_remount_test.c
     ${SOURCE_DIR}/levelx_nor_flash_test.c
     ${SOURCE_DIR}/levelx_nor_flash_test_cache.c)
 
